@@ -25,13 +25,15 @@
             android:name=".hero.LargePhotoActivity"
             android:configChanges="screenSize|orientation|keyboardHidden|navigation"
             android:exported="false"
-            android:theme="@style/app_theme.transparent" />
+            android:theme="@style/app_theme.transparent"
+            android:windowSoftInputMode="adjustPan" />
 
         <activity
             android:name=".hero.LargeGalleryActivity"
             android:configChanges="screenSize|orientation|keyboardHidden|navigation"
             android:exported="false"
-            android:theme="@style/app_theme.transparent" />
+            android:theme="@style/app_theme.transparent"
+            android:windowSoftInputMode="adjustPan" />
 
     </application>
 

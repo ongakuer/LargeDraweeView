@@ -31,7 +31,7 @@ internal object InternalUtil {
         request, null
     )
 
-    fun getLocalCacheFile(cacheKey: CacheKey?, request: ImageRequest): File? {
+    fun getLocalCacheFile(cacheKey: CacheKey, request: ImageRequest): File? {
         var cacheFile = request.getSourceFile()
         val mainFileCache = ImagePipelineFactory.getInstance().diskCachesStoreSupplier.get().mainFileCache
         val resource = mainFileCache.getResource(cacheKey)
@@ -46,8 +46,8 @@ internal object InternalUtil {
     ): DataSource<Pair<File, ImageFormat>> {
         val dataSource = SimpleDataSource.create<Pair<File, ImageFormat>>()
         executor.execute {
-            dataSource.result = Pair(
-                localFile, ImageFormatChecker.getImageFormat(localFile.absolutePath)
+            dataSource.setResult(
+                Pair(localFile, ImageFormatChecker.getImageFormat(localFile.absolutePath))
             )
         }
         return dataSource
@@ -63,7 +63,7 @@ internal object InternalUtil {
                     ImageFormatChecker.getImageFormat(it)
                 }
                 checkNotNull(imageFormat)
-                dataSource.result = Pair(uri, imageFormat)
+                dataSource.setResult(Pair(uri, imageFormat))
             } catch (e: Exception) {
                 dataSource.setFailure(e)
             }
@@ -73,7 +73,7 @@ internal object InternalUtil {
 
     fun fetchLocalResourceInfo(uri: Uri): DataSource<Pair<Uri, ImageFormat>> = SimpleDataSource.create<Pair<Uri, ImageFormat>>()
         .apply {
-            result = Pair(uri, ImageFormat.UNKNOWN)
+            setResult(Pair(uri, ImageFormat.UNKNOWN))
         }
 
     fun fetchLocalAssetInfo(
@@ -85,7 +85,7 @@ internal object InternalUtil {
                 val imageFormat = context.assets.open(getAssetNameFromUri(uri)).use {
                     ImageFormatChecker.getImageFormat(it)
                 }
-                dataSource.result = Pair(uri, imageFormat)
+                dataSource.setResult(Pair(uri, imageFormat))
             } catch (e: Exception) {
                 dataSource.setFailure(e)
             }
@@ -103,8 +103,8 @@ internal object InternalUtil {
             if (!tempFileId.isNullOrEmpty() && tempDirectory != null && tempDirectory.exists()) {
                 deleteFile(File(tempDirectory, tempFileId))
             }
-            dataSource.result = Pair(
-                localFile, ImageFormatChecker.getImageFormat(localFile.absolutePath)
+            dataSource.setResult(
+                Pair(localFile, ImageFormatChecker.getImageFormat(localFile.absolutePath))
             )
         }
         return dataSource
@@ -133,9 +133,9 @@ internal object InternalUtil {
                             inputStream.copyTo(outputStream)
                         }
                     }
-                    finalDataSource.progress = 1f
-                    finalDataSource.result = Pair(
-                        tempFile, ImageFormatChecker.getImageFormat(tempFile.absolutePath)
+                    finalDataSource.setProgress(1f)
+                    finalDataSource.setResult(
+                        Pair(tempFile, ImageFormatChecker.getImageFormat(tempFile.absolutePath))
                     )
                 } catch (e: Exception) {
                     deleteFile(tempFile)
@@ -155,7 +155,7 @@ internal object InternalUtil {
 
             override fun onProgressUpdate(dataSource: DataSource<CloseableReference<PooledByteBuffer>>) {
                 if (!dataSource.isFinished) {
-                    finalDataSource.progress = dataSource.progress * 0.98f
+                    finalDataSource.setProgress(dataSource.progress * 0.98f)
                 }
             }
         }, executor)

@@ -2,14 +2,16 @@ package me.relex.sample.largeimage.hero
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.util.SparseArray
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.core.view.OnApplyWindowInsetsListener
@@ -52,6 +54,10 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
@@ -73,15 +79,17 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        configWindows()
+        initWindowInsets()
         initViews()
     }
 
+    private var _windowInsetsController: WindowInsetsControllerCompat? = null
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            configWindows()
-        }
+        _windowInsetsController?.hide(
+            WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.captionBar()
+        )
     }
 
     override fun finish() {
@@ -91,34 +99,25 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
         }
     }
 
-    private fun configWindows() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.statusBars())
+    private fun initWindowInsets() {
+        _windowInsetsController = WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            isAppearanceLightNavigationBars = false
-            isAppearanceLightStatusBars = false
+            hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.captionBar())
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
-    }
-
-    private fun initViews() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root,
+        ViewCompat.setOnApplyWindowInsetsListener(
+            binding.root,
             OnApplyWindowInsetsListener { v, insets ->
+                val systemInset = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.tappableElement()
+                )
                 binding.indicatorView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    bottomMargin = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+                    bottomMargin = systemInset.bottom
                 }
                 return@OnApplyWindowInsetsListener insets
             })
+    }
 
+    private fun initViews() {
         binding.viewPager.addOnPageChangeListener(object : SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
                 currentPosition = position

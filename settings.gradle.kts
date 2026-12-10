@@ -16,6 +16,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "LargeDraweeView"
 
-include ':app'
-include ':largeimage'
-include ':subscaleview'
+include(":app")
+include(":largeimage")
+include(":subscaleview")

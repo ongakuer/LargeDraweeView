@@ -2,10 +2,12 @@ package me.relex.sample.largeimage.hero
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
@@ -34,6 +36,10 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
@@ -54,14 +60,18 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
-        configWindows()
+        initWindowInsets()
         initViews()
     }
+
+    private var _windowInsetsController: WindowInsetsControllerCompat? = null
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            configWindows()
+            _windowInsetsController?.hide(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.captionBar()
+            )
         }
     }
 
@@ -72,22 +82,10 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
         }
     }
 
-    private fun configWindows() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.statusBars())
+    private fun initWindowInsets() {
+        _windowInsetsController = WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            isAppearanceLightNavigationBars = false
-            isAppearanceLightStatusBars = false
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
+            hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.captionBar())
         }
     }
 

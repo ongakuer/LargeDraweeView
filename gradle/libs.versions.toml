@@ -1,0 +1,30 @@
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+sdk-compile = "36"
+sdk-min = "24"
+sdk-target = "35"
+androidx-activity = "1.13.0"
+androidx-appcompat = "1.8.0"
+androidx-exifinterface = "1.4.2"
+android-flexbox = "3.0.0"
+google-android-material = "1.14.0"
+fresco = "3.10.0"
+circleindicator = "2.1.6"
+large-drawee-view = "1.1.0"
+subsampling-scale-image = "3.10.1"
+
+[libraries]
+androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
+google-android-flexbox = { module = "com.google.android.flexbox:flexbox", version.ref = "android-flexbox" }
+google-android-material = { module = "com.google.android.material:material", version.ref = "google-android-material" }
+fresco = { module = "com.facebook.fresco:fresco", version.ref = "fresco" }
+fresco-animated-gif = { module = "com.facebook.fresco:animated-gif", version.ref = "fresco" }
+circleindicator = { module = "me.relex:circleindicator", version.ref = "circleindicator" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
