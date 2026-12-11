@@ -86,6 +86,7 @@ largeDraweeView.load(info)
 | lowImageUri          | 小图 Uri（可选）                                    |
 | sharedTransitionRect | 缩略图在屏幕上的位置，配合 Hero 过渡使用（可选）    |
 | imageSize            | 原图宽高，用于计算 cover 矩形，配合 Hero 过渡（可选） |
+| cornerRadius         | 缩略图圆角半径（px），Hero 过渡期间参与动画。默认 -1（未设置，调用 `sharedTransitionView` 时自动探测）；显式设置任意值（含 0）不会被覆盖 |
 
 ### Hero 动画
 
@@ -123,6 +124,6 @@ LargeDraweeView 内部原理很简单，只是 3 个 View 的包装
 
 加载网络图片时，先显示 LoadingView 和 PreviewDraweeView。同时使用 FrescoImageLoader 查询 Fresco 文件缓存和下载等。 最后封装成 File 提供给 SubscaleView 使用，并隐藏 LoadingView 和 PreviewDraweeView
 
-Hero 过渡由一个 `ValueAnimator` 驱动，插值上面几层 View 的 scale、translation 和裁剪区域，不需要额外的容器。
+Hero 过渡由一个 `ValueAnimator` 驱动，插值上面几层 View 的 scale、translation、裁剪区域及圆角，不需要额外的容器。
 
 过渡动画和手势部分（`ImageTransition`、`TransitionGeometry`、`PullDownGestureHelper`）不依赖 Fresco，只有加载层与 Fresco 绑定：`PreviewDraweeView`、`FrescoImageLoader` 和基于 `ImageRequest` 的 `load()`。如果要改用 glide、coil 等图片库，需要 fork 源码并替换这部分。

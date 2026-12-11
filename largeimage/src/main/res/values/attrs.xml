@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <declare-styleable name="LargeImageAttrs">
+    <declare-styleable name="LargeDraweeView">
         <attr name="enter_duration" format="integer" />
         <attr name="exit_duration" format="integer" />
-    </declare-styleable>
-
-    <declare-styleable name="LargeDraweeView">
-        <attr name="enter_duration" />
-        <attr name="exit_duration" />
         <attr name="show_loading" format="boolean" />
         <attr name="loading_view_provider" format="string" />
         <attr name="enable_pull_down_gesture" format="boolean" />

@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     app:enable_pull_down_gesture="true"
-    app:exit_duration="300"
+    app:enter_duration="1000"
+    app:exit_duration="1000"
     app:loading_view_provider=".loading.ImageLoadingViewProvider"
     app:long_image_animation="true"
     app:show_loading="true" />

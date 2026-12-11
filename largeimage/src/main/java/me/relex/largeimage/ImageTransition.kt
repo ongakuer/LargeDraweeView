@@ -32,6 +32,8 @@ internal class ImageTransition(
     private var _contentView: View? = null
     private var _transitionViews: List<View> = emptyList()
     private var _clipBounds = RectF()
+    private var _clipCornerRadius = 0f
+    private var _thumbnailCornerRadius = 0f
     private var _containerWidthAtEnter = 0
     private var _containerHeightAtEnter = 0
 
@@ -60,12 +62,16 @@ internal class ImageTransition(
     val isRunning: Boolean
         get() = _mode != Mode.NONE
 
+    internal val clipCornerRadius: Float
+        get() = _clipCornerRadius
+
     internal val isActive: Boolean
         get() = _mode != Mode.NONE || _isExitEndState
 
     fun startEnter(
         thumbnailBoundsOnScreen: RectF,
         imageAspectRatio: Float,
+        thumbnailCornerRadius: Float,
         duration: Int,
         interpolator: Interpolator?,
         onEndAction: (() -> Unit)?
@@ -85,6 +91,7 @@ internal class ImageTransition(
         _transitionViews = listOfNotNull(loadingView, draweeView, scaleImageView)
         _enterImageBounds.set(imageBoundsOf(container.currentTargetView ?: draweeView))
         _thumbnailBounds.set(thumbnailBounds)
+        _thumbnailCornerRadius = thumbnailCornerRadius.coerceAtLeast(0f)
         _enterTransform = TransitionGeometry.mappingTransform(
             _enterImageBounds, TransitionGeometry.coverBounds(thumbnailBounds, imageAspectRatio)
         )
@@ -107,12 +114,14 @@ internal class ImageTransition(
         TransitionGeometry.lerp(
             _thumbnailBounds, containerBounds(_frameContainerBounds), fraction, _clipBounds
         )
+        _clipCornerRadius = TransitionGeometry.lerp(_thumbnailCornerRadius, 0f, fraction)
         container.invalidate()
     }
 
     fun startExit(
         thumbnailBoundsOnScreen: RectF?,
         imageAspectRatio: Float,
+        thumbnailCornerRadius: Float,
         duration: Int,
         interpolator: Interpolator?,
         onEndAction: (() -> Unit)?
@@ -139,6 +148,7 @@ internal class ImageTransition(
         _contentView = contentView
         _transitionViews = listOfNotNull(contentView, loadingView?.takeIf { it.isVisible })
         _thumbnailBounds.set(thumbnailBounds)
+        _thumbnailCornerRadius = thumbnailCornerRadius.coerceAtLeast(0f)
         _endDisplayBounds.set(
             TransitionGeometry.coverBounds(
                 thumbnailBounds,
@@ -206,10 +216,13 @@ internal class ImageTransition(
         TransitionGeometry.lerp(
             containerBounds(_frameContainerBounds), _thumbnailBounds, fraction, _clipBounds
         )
+        _clipCornerRadius = TransitionGeometry.lerp(0f, _thumbnailCornerRadius, fraction)
         container.invalidate()
     }
 
     private fun startFadeOut(duration: Int, onEndAction: (() -> Unit)?) {
+        _thumbnailCornerRadius = 0f
+        _clipCornerRadius = 0f
         val views = fadeOutViews()
         if (views.isEmpty()) {
             finish(cancelled = false)
@@ -313,6 +326,8 @@ internal class ImageTransition(
         }
         _transitionViews = emptyList()
         _clipBounds.setEmpty()
+        _clipCornerRadius = 0f
+        _thumbnailCornerRadius = 0f
         _mode = Mode.NONE
         container.invalidate()
     }

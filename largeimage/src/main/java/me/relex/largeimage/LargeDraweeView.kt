@@ -3,6 +3,7 @@ package me.relex.largeimage
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
@@ -36,6 +37,7 @@ class LargeDraweeView @JvmOverloads constructor(
     private lateinit var _scaleImageView: ScaleImageView
     private val _transition: ImageTransition
     private val _transitionClipBounds = RectF()
+    private val _transitionClipPath = Path()
     private var _loadingView: View? = null
     private var _loadingViewProvider: LoadingViewProvider? = null
     private var _currentTargetView: View? = null
@@ -188,6 +190,7 @@ class LargeDraweeView @JvmOverloads constructor(
             _transition.startEnter(
                 RectF(rect),
                 aspectRatio,
+                info.cornerRadius,
                 _enterAnimationDuration,
                 _transitionInterpolatorProvider?.getEnterInterpolator()
             ) { onEnterTransitionEnd() }
@@ -198,6 +201,7 @@ class LargeDraweeView @JvmOverloads constructor(
         _transition.startExit(
             if (info.sharedTransitionRect.isEmpty) null else RectF(info.sharedTransitionRect),
             imageAspectRatioOf(info),
+            info.cornerRadius,
             _exitAnimationDuration,
             _transitionInterpolatorProvider?.getExitInterpolator(),
             onExitComplete
@@ -525,7 +529,16 @@ class LargeDraweeView @JvmOverloads constructor(
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
         if (_transition.clipBoundsFor(child, _transitionClipBounds)) {
             canvas.save()
-            canvas.clipRect(_transitionClipBounds)
+            val cornerRadius = _transition.clipCornerRadius
+            if (cornerRadius > 0f) {
+                _transitionClipPath.reset()
+                _transitionClipPath.addRoundRect(
+                    _transitionClipBounds, cornerRadius, cornerRadius, Path.Direction.CW
+                )
+                canvas.clipPath(_transitionClipPath)
+            } else {
+                canvas.clipRect(_transitionClipBounds)
+            }
             val result = super.drawChild(canvas, child, drawingTime)
             canvas.restore()
             return result

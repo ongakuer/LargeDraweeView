@@ -86,6 +86,7 @@ largeDraweeView.load(info)
 | lowImageUri          | Uri of the low-resolution image (optional)                                                               |
 | sharedTransitionRect | Thumbnail rect on screen, used with the hero transition (optional)                                       |
 | imageSize            | Original image dimensions for the cover-rect calculation, used with the hero transition (optional)       |
+| cornerRadius         | Thumbnail corner radius in px for the hero transition. Defaults to -1 (unset, auto-detected from `sharedTransitionView`); explicit values including 0 are never overwritten |
 
 ### Hero animations
 
@@ -123,6 +124,6 @@ Bottom layer: SubscaleView
 
 When loading a web image, LoadingView and PreviewDraweeView are displayed first. At the same time, `FrescoImageLoader` is used to query Fresco’s file cache or handle downloading. And then, it provides a file for SubscaleView. Finally, LoadingView and PreviewDraweeView are hidden.
 
-The Hero transition is driven by a single `ValueAnimator`, interpolating scale, translation and the clip rect of the views above, so no wrapper layout is needed.
+The Hero transition is driven by a single `ValueAnimator`, interpolating scale, translation and the rounded clip rect of the views above, so no wrapper layout is needed.
 
 The transition and gesture code (`ImageTransition`, `TransitionGeometry`, `PullDownGestureHelper`) doesn't depend on Fresco. Only the loading layer does: `PreviewDraweeView`, `FrescoImageLoader` and the `ImageRequest`-based `load()`. To adapt it to Glide or Coil, fork the module and replace those parts.
