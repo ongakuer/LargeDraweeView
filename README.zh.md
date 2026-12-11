@@ -39,7 +39,7 @@
 ```groovy
 implementation('com.facebook.fresco:fresco:3.10.0')
 implementation('com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0')
-implementation('me.relex:large-drawee-view:1.2.0')
+implementation('me.relex:large-drawee-view:1.2.1')
 ```
 
 ### XML

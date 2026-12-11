@@ -296,7 +296,7 @@ internal class ImageTransition(
 
     private fun finish(cancelled: Boolean) {
         val completedExit = _mode == Mode.EXIT && !cancelled
-        if (_mode == Mode.EXIT && _animatesImageScale) {
+        if (_mode == Mode.EXIT && _animatesImageScale && cancelled) {
             scaleImageView.minScale = _minScaleBeforeExit
         }
         _isExitEndState = completedExit

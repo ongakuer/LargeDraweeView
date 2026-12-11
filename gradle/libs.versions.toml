@@ -11,7 +11,7 @@ android-flexbox = "3.0.0"
 google-android-material = "1.14.0"
 fresco = "3.10.0"
 circleindicator = "2.1.6"
-large-drawee-view = "1.2.0"
+large-drawee-view = "1.2.1"
 subsampling-scale-image = "3.10.1"
 nmcp = "1.6.2"
 
