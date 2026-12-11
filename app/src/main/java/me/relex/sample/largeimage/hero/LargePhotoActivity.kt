@@ -15,7 +15,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import me.relex.largeimage.LargeImageInfo
 import me.relex.largeimage.PullDownListener
-import me.relex.largeimage.TransitionLayout.ExitAnimationListener
 import me.relex.sample.largeimage.R
 import me.relex.sample.largeimage.databinding.ActivityLargePhotoBinding
 import me.relex.sample.largeimage.viewBinding
@@ -25,13 +24,13 @@ import kotlin.math.min
 class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
     private val binding by viewBinding(ActivityLargePhotoBinding::bind)
     private lateinit var largeImageInfo: LargeImageInfo
+
     private val onBackPressedCallback: OnBackPressedCallback = object :
         OnBackPressedCallback(true) {
 
         override fun handleOnBackPressed() {
             binding.backgroundView.animate().alpha(0f).setDuration(300L).start()
-            binding.imageView.reset()
-            binding.transitionLayout.exitShareTransition()
+            binding.imageView.startExitTransition(largeImageInfo) { finish() }
         }
     }
 
@@ -61,7 +60,7 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
 
         initWindowInsets()
-        initViews()
+        initViews(playEnterTransition = savedInstanceState == null)
     }
 
     private var _windowInsetsController: WindowInsetsControllerCompat? = null
@@ -89,7 +88,7 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
         }
     }
 
-    private fun initViews() {
+    private fun initViews(playEnterTransition: Boolean) {
         binding.imageView.apply {
             setOnClickListener { onBackPressedCallback.handleOnBackPressed() }
             setPullDownListener(object : PullDownListener {
@@ -108,15 +107,8 @@ class LargePhotoActivity : AppCompatActivity(R.layout.activity_large_photo) {
             load(largeImageInfo)
         }
 
-        binding.transitionLayout.apply {
-            setExitAnimationListener(object : ExitAnimationListener {
-                override fun onExitAnimationComplete() {
-                    finish()
-                }
-            })
-            startShareTransition(
-                largeImageInfo.sharedTransitionRect, largeImageInfo.imageSize
-            )
+        if (playEnterTransition) {
+            binding.imageView.startEnterTransition(largeImageInfo)
         }
         binding.backgroundView.animate().alpha(1f).setDuration(250L).start()
     }

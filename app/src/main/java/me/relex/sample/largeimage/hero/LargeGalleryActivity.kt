@@ -26,7 +26,6 @@ import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener
 import me.relex.largeimage.LargeDraweeView
 import me.relex.largeimage.LargeImageInfo
 import me.relex.largeimage.PullDownListener
-import me.relex.largeimage.TransitionLayout.ExitAnimationListener
 import me.relex.sample.largeimage.R
 import me.relex.sample.largeimage.databinding.ActivityLargeGalleryBinding
 import me.relex.sample.largeimage.databinding.ItemLargeGalleryBinding
@@ -39,17 +38,20 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
 
     private lateinit var list: List<LargeImageInfo>
     private var currentPosition = 0
+    private var isEnterTransitionPending = false
     private val imageAdapter by lazy(LazyThreadSafetyMode.NONE) { ImagePagerAdapter() }
     private val onBackPressedCallback: OnBackPressedCallback = object :
         OnBackPressedCallback(true) {
 
         override fun handleOnBackPressed() {
             binding.backgroundView.animate().alpha(0f).setDuration(300L).start()
-            imageAdapter.getCurrentView(currentPosition).reset()
-            val imageInfo = list[currentPosition]
-            binding.transitionLayout.exitShareTransition(
-                imageInfo.sharedTransitionRect, imageInfo.imageSize
-            )
+            binding.indicatorView.animate().alpha(0f).setDuration(300L).start()
+            val currentView = imageAdapter.getCurrentView(currentPosition)
+            if (currentView == null) {
+                finish()
+            } else {
+                currentView.startExitTransition(list[currentPosition]) { finish() }
+            }
         }
     }
 
@@ -59,6 +61,7 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        isEnterTransitionPending = savedInstanceState == null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
@@ -128,18 +131,8 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
         binding.indicatorView.isVisible = list.size > 1
         binding.viewPager.currentItem = currentPosition
 
-        val imageInfo = list[currentPosition]
-        binding.transitionLayout.apply {
-            setExitAnimationListener(object : ExitAnimationListener {
-                override fun onExitAnimationComplete() {
-                    finish()
-                }
-            })
-            startShareTransition(
-                imageInfo.sharedTransitionRect, imageInfo.imageSize
-            )
-        }
         binding.backgroundView.animate().alpha(1f).setDuration(250L).start()
+        binding.indicatorView.animate().alpha(1f).setDuration(250L).start()
     }
 
     private inner class ImagePagerAdapter : PagerAdapter() {
@@ -186,11 +179,15 @@ class LargeGalleryActivity : AppCompatActivity(R.layout.activity_large_gallery) 
                 imageView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
             imageView.load(list[position])
+            if (isEnterTransitionPending && position == currentPosition) {
+                isEnterTransitionPending = false
+                imageView.startEnterTransition(list[position])
+            }
             _sparseArray.put(position, imageView)
             return imageView
         }
 
-        fun getCurrentView(position: Int): LargeDraweeView {
+        fun getCurrentView(position: Int): LargeDraweeView? {
             return _sparseArray[position]
         }
     }

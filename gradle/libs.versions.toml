@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.21"
-sdk-compile = "36"
+sdk-compile = "37"
 sdk-min = "24"
 sdk-target = "35"
 androidx-activity = "1.13.0"
@@ -11,8 +11,9 @@ android-flexbox = "3.0.0"
 google-android-material = "1.14.0"
 fresco = "3.10.0"
 circleindicator = "2.1.6"
-large-drawee-view = "1.1.0"
+large-drawee-view = "1.2.0"
 subsampling-scale-image = "3.10.1"
+nmcp = "1.6.2"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
@@ -28,3 +29,5 @@ circleindicator = { module = "me.relex:circleindicator", version.ref = "circlein
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+nmcp = { id = "com.gradleup.nmcp", version.ref = "nmcp" }
+nmcp-aggregation = { id = "com.gradleup.nmcp.aggregation", version.ref = "nmcp" }

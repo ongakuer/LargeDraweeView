@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     `maven-publish`
+    alias(libs.plugins.nmcp)
+    signing
 }
 
 android {
@@ -22,8 +24,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )
         }
     }
@@ -31,6 +32,7 @@ android {
     publishing {
         singleVariant("release") {
             withSourcesJar()
+            withJavadocJar()
         }
     }
 }
@@ -48,7 +50,36 @@ afterEvaluate {
                 artifactId = "subsampling-scale-image-view"
                 version = libs.versions.subsampling.scale.image.get()
                 from(components["release"])
+
+                pom {
+                    name = "Subsampling Scale Image View"
+                    description = "Fork From https://github.com/davemorrissey/subsampling-scale-image-view"
+                    url = "https://github.com/ongakuer/LargeDraweeView"
+                    licenses {
+                        license {
+                            name = "The Apache License, Version 2.0"
+                            url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                            distribution = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = "ongakuer"
+                            name = "Relex"
+                            url = "https://github.com/ongakuer"
+                        }
+                    }
+                    scm {
+                        url = "https://github.com/ongakuer/LargeDraweeView"
+                        connection = "scm:git:git://github.com/ongakuer/LargeDraweeView.git"
+                        developerConnection = "scm:git:ssh://git@github.com/ongakuer/LargeDraweeView.git"
+                    }
+                }
             }
         }
+    }
+
+    signing {
+        sign(publishing.publications["release"])
     }
 }

@@ -2,7 +2,9 @@ package me.relex.largeimage
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.PointF
+import android.graphics.RectF
 import android.graphics.drawable.Animatable
 import android.net.Uri
 import android.util.AttributeSet
@@ -11,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.davemorrissey.labs.subscaleview.ImageSource
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
@@ -30,7 +33,9 @@ class LargeDraweeView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
     private lateinit var _draweeView: PreviewDraweeView
-    private lateinit var _scaleImageView: SubsamplingScaleImageView
+    private lateinit var _scaleImageView: ScaleImageView
+    private val _transition: ImageTransition
+    private val _transitionClipBounds = RectF()
     private var _loadingView: View? = null
     private var _loadingViewProvider: LoadingViewProvider? = null
     private var _currentTargetView: View? = null
@@ -39,22 +44,31 @@ class LargeDraweeView @JvmOverloads constructor(
     private var _imageRequestListener: ImageRequestListener? = null
     private var _scaleValueHook: ScaleValueHook? = null
     private var _scaleImageOnStateChangedListener: SubsamplingScaleImageView.OnStateChangedListener? = null
+    private var _transitionInterpolatorProvider: TransitionInterpolatorProvider? = null
 
     private var _fitCenterScale = 0f
     private var _fitCenterPoint: PointF? = null
+
+    private var _longScale = 0f
+    private var _longMaxScale = 0f
+    private var _longCenterPoint: PointF? = null
+    private var _isLongImageAnimationPending = false
 
     private var _longImageAnimation = false
     private var _longImageRatio = LONG_IMAGE_RATIO
     private var _longImageMinWidth = LONG_IMAGE_MIN_WIDTH
     private val _pullDownGestureHelper: PullDownGestureHelper
 
-    private var _animationDuration = DEFAULT_ANIMATION_DURATION_MS
+    private var _exitAnimationDuration = DEFAULT_ANIMATION_DURATION_MS
+    private var _enterAnimationDuration = DEFAULT_ANIMATION_DURATION_MS
     private var _enableInternalLoading = false
 
     init {
         _pullDownGestureHelper = PullDownGestureHelper(context, DraweeGestureListener())
         configAttribute(context, attrs, defStyleAttr)
         initViews(context)
+        _transition = ImageTransition(this, _scaleImageView, _draweeView, _loadingView)
+        _pullDownGestureHelper.isExitTransitionRunning = { _transition.isRunning }
     }
 
     private fun configAttribute(context: Context, attrs: AttributeSet?, defStyleAttr: Int) {
@@ -69,8 +83,11 @@ class LargeDraweeView @JvmOverloads constructor(
             enablePullDownGesture = getBoolean(
                 R.styleable.LargeDraweeView_enable_pull_down_gesture, false
             )
-            _animationDuration = getInt(
+            _exitAnimationDuration = getInt(
                 R.styleable.LargeDraweeView_exit_duration, DEFAULT_ANIMATION_DURATION_MS
+            )
+            _enterAnimationDuration = getInt(
+                R.styleable.LargeDraweeView_enter_duration, DEFAULT_ANIMATION_DURATION_MS
             )
             _longImageAnimation = getBoolean(
                 R.styleable.LargeDraweeView_long_image_animation, false
@@ -83,16 +100,15 @@ class LargeDraweeView @JvmOverloads constructor(
             )
         }
 
-
         _loadingViewProvider = parseProvider(context, loadingViewProviderName)
         setInternalLoadingEnable(showLoading)
         setPullDownGestureEnable(enablePullDownGesture)
-        setPullDownExitDuration(_animationDuration)
+        setPullDownExitDuration(_exitAnimationDuration)
     }
 
     private fun initViews(context: Context) {
         // Bottom Layer , SubsamplingScaleImageView
-        _scaleImageView = SubsamplingScaleImageView(context).apply {
+        _scaleImageView = ScaleImageView(context).apply {
             setMinimumTileDpi(160)
             setMinimumScaleType(SubsamplingScaleImageView.SCALE_TYPE_CUSTOM)
             setDoubleTapZoomDuration(200)
@@ -101,6 +117,7 @@ class LargeDraweeView @JvmOverloads constructor(
                 this@LargeDraweeView.performLongClick()
                 return@setOnLongClickListener true
             }
+            onSizeChangedListener = this@LargeDraweeView::onScaleImageSizeChanged
         }
         addView(_scaleImageView, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 
@@ -138,7 +155,7 @@ class LargeDraweeView @JvmOverloads constructor(
     }
 
     fun setPullDownListener(listener: PullDownListener) {
-        _pullDownGestureHelper.listener = listener
+        _pullDownGestureHelper.pullDownListener = listener
     }
 
     fun setPullDownExitDuration(duration: Int) {
@@ -157,13 +174,87 @@ class LargeDraweeView @JvmOverloads constructor(
         _scaleImageOnStateChangedListener = scaleImageOnStateChangedListener
     }
 
+    fun setTransitionInterpolatorProvider(provider: TransitionInterpolatorProvider?) {
+        _transitionInterpolatorProvider = provider
+    }
+
+    fun startEnterTransition(info: LargeImageInfo) {
+        val rect = info.sharedTransitionRect
+        if (rect.isEmpty) {
+            return
+        }
+        val aspectRatio = imageAspectRatioOf(info)
+        doOnLayout {
+            _transition.startEnter(
+                RectF(rect),
+                aspectRatio,
+                _enterAnimationDuration,
+                _transitionInterpolatorProvider?.getEnterInterpolator()
+            ) { onEnterTransitionEnd() }
+        }
+    }
+
+    fun startExitTransition(info: LargeImageInfo, onExitComplete: (() -> Unit)? = null) {
+        _transition.startExit(
+            if (info.sharedTransitionRect.isEmpty) null else RectF(info.sharedTransitionRect),
+            imageAspectRatioOf(info),
+            _exitAnimationDuration,
+            _transitionInterpolatorProvider?.getExitInterpolator(),
+            onExitComplete
+        )
+    }
+
+    fun cancelTransition() {
+        _transition.cancel()
+    }
+
+    val isTransitionRunning: Boolean
+        get() = _transition.isRunning
+
+    private fun imageAspectRatioOf(info: LargeImageInfo): Float {
+        val size = info.imageSize
+        if (!size.isEmpty && size.width() > 0 && size.height() > 0) {
+            return size.width().toFloat() / size.height().toFloat()
+        }
+        return 0f
+    }
+
+    private fun onEnterTransitionEnd() {
+        if (_isLongImageAnimationPending) {
+            _isLongImageAnimationPending = false
+            animateLongImageScale()
+        }
+    }
+
+    private fun animateLongImageScale() {
+        if (_longScale == 0f || _longMaxScale == 0f || _longCenterPoint == null) {
+            return
+        }
+
+        val animationBuilder = _scaleImageView.animateScaleAndCenter(
+            _longScale, _longCenterPoint
+        )
+        if (animationBuilder != null && _longImageAnimation) {
+            animationBuilder.withInterruptible(false).withDuration(_enterAnimationDuration.toLong())
+                .withOnAnimationEventListener(object :
+                    SubsamplingScaleImageView.DefaultOnAnimationEventListener() {
+                    override fun onComplete() {
+                        applyLongImageScaleRange()
+                    }
+                }).start()
+        } else {
+            applyLongImageScaleRange()
+            _scaleImageView.setScaleAndCenter(_longScale, _longCenterPoint)
+        }
+    }
+
     fun load(info: LargeImageInfo) {
         val lowImageRequest = if (info.lowImageUri !== Uri.EMPTY) ImageRequest.fromUri(info.lowImageUri) else null
         load(ImageRequestBuilder.newBuilderWithSource(info.imageUri).build(), lowImageRequest)
     }
 
     fun load(imageRequest: ImageRequest, lowImageRequest: ImageRequest? = null) {
-        _currentTargetView = null
+        setCurrentTargetView(null)
         fetchLowImageRequest(lowImageRequest)
         fetchImageRequest(imageRequest)
     }
@@ -181,7 +272,7 @@ class LargeDraweeView @JvmOverloads constructor(
         } else {
             _draweeView.setImageRequest(imageRequest)
             _draweeView.isVisible = true
-            _currentTargetView = _draweeView
+            setCurrentTargetView(_draweeView)
         }
     }
 
@@ -197,6 +288,7 @@ class LargeDraweeView @JvmOverloads constructor(
         }
         _scaleImageView.isVisible = false
         _scaleImageView.setOnImageEventListener(null)
+        _isLongImageAnimationPending = false
         _imageLoader.loadImage(context, imageRequest, InternalLoaderCallback())
     }
 
@@ -242,7 +334,7 @@ class LargeDraweeView @JvmOverloads constructor(
                 _draweeView.isVisible = true
                 _draweeView.setController(controller)
                 _scaleImageView.isVisible = false
-                _currentTargetView = _draweeView
+                setCurrentTargetView(_draweeView)
             } else {
                 _scaleImageView.isVisible = true
                 _scaleImageView.setOrientation(SubsamplingScaleImageView.ORIENTATION_USE_EXIF)
@@ -261,13 +353,95 @@ class LargeDraweeView @JvmOverloads constructor(
         }
     }
 
+    private fun configureScale(imageWidth: Int, imageHeight: Int, viewWidth: Int, viewHeight: Int) {
+        val scaleValueHook = _scaleValueHook
+
+        if (scaleValueHook != null) {
+            scaleValueHook.initializeValue(imageWidth, imageHeight, viewWidth, viewHeight)
+            _fitCenterScale = scaleValueHook.getMinScale()
+            _fitCenterPoint = scaleValueHook.getCenter()
+            _longScale = 0f
+            _longMaxScale = 0f
+            _longCenterPoint = null
+            _scaleImageView.minScale = scaleValueHook.getMinScale()
+            _scaleImageView.maxScale = scaleValueHook.getMaxScale()
+            _scaleImageView.setDoubleTapZoomScale(scaleValueHook.getDoubleTapScale())
+            return
+        }
+
+        val widthScale = viewWidth.toFloat() / imageWidth
+        val heightScale = viewHeight.toFloat() / imageHeight
+
+        // Fit_center
+        val minScale = min(widthScale, heightScale)
+        val maxScale = max(minScale * 4f, 2f)
+        val doubleTapScale = minScale * 2f
+        _fitCenterScale = minScale
+        _fitCenterPoint = PointF(imageWidth / 2f, imageHeight / 2f)
+
+        _scaleImageView.minScale = minScale
+        _scaleImageView.maxScale = maxScale
+        _scaleImageView.setDoubleTapZoomScale(doubleTapScale)
+
+        if (imageHeight.toFloat() / imageWidth > _longImageRatio && imageWidth > _longImageMinWidth) {
+            val longScale = if (imageWidth <= imageHeight) {
+                viewWidth.toFloat() / imageWidth
+            } else {
+                viewHeight.toFloat() / imageHeight
+            }
+            _longScale = longScale
+            _longMaxScale = max(longScale * 4, 2f)
+            _longCenterPoint = PointF(imageWidth / 2f, 0f)
+            _scaleImageView.maxScale = _longMaxScale
+            _scaleImageView.setDoubleTapZoomScale(longScale * 2f)
+        } else {
+            _longScale = 0f
+            _longMaxScale = 0f
+            _longCenterPoint = null
+        }
+    }
+
+    private fun applyLongImageScaleRange() {
+        _scaleImageView.minScale = _longScale
+        _scaleImageView.maxScale = _longMaxScale
+        _scaleImageView.setDoubleTapZoomScale(_longScale * 2f)
+    }
+
+    private fun onScaleImageSizeChanged(previousScale: Float, previousCenter: PointF?) {
+        if (!_scaleImageView.isReady) {
+            return
+        }
+        val viewWidth = _scaleImageView.width
+        val viewHeight = _scaleImageView.height
+        val imageWidth = _scaleImageView.imageWidth
+        val imageHeight = _scaleImageView.imageHeight
+        if (imageWidth == 0 || imageHeight == 0 || viewWidth == 0 || viewHeight == 0) {
+            return
+        }
+
+        val previousBaseScale = if (_longScale > 0f) _longScale else _fitCenterScale
+        configureScale(imageWidth, imageHeight, viewWidth, viewHeight)
+        if (_longScale > 0f) {
+            applyLongImageScaleRange()
+        }
+
+        if (_scaleValueHook != null) {
+            _scaleImageView.setScaleAndCenter(_fitCenterScale, _fitCenterPoint)
+        } else if (previousCenter != null && previousBaseScale > 0f) {
+            val newBaseScale = if (_longScale > 0f) _longScale else _fitCenterScale
+            _scaleImageView.setScaleAndCenter(
+                newBaseScale * (previousScale / previousBaseScale), previousCenter
+            )
+        }
+    }
+
     private fun resetScaleImageScaleAndCenter() {
         _scaleImageView.minScale = _fitCenterScale
         val animationBuilder = _scaleImageView.animateScaleAndCenter(
             _fitCenterScale, _fitCenterPoint
         )
         if (animationBuilder != null) {
-            animationBuilder.withInterruptible(false).withDuration(_animationDuration.toLong())
+            animationBuilder.withInterruptible(false).withDuration(_exitAnimationDuration.toLong())
                 .start()
         } else {
             _scaleImageView.resetScaleAndCenter()
@@ -275,116 +449,62 @@ class LargeDraweeView @JvmOverloads constructor(
     }
 
     private inner class InternalScaleEventListener : ScaleImageEventListenerAdapter() {
-        private var _longScale = 0f
-        private var _longMaxScale = 0f
-        private var _longCenterPoint: PointF? = null
-
         override fun onReady() {
             val viewWidth = _scaleImageView.width
             val viewHeight = _scaleImageView.height
-            val orientation = _scaleImageView.appliedOrientation
-
-            var imageWidth: Int
-            var imageHeight: Int
-            if (orientation == SubsamplingScaleImageView.ORIENTATION_90 || orientation == SubsamplingScaleImageView.ORIENTATION_270) {
-                imageWidth = _scaleImageView.sHeight
-                imageHeight = _scaleImageView.sWidth
-            } else {
-                imageWidth = _scaleImageView.sWidth
-                imageHeight = _scaleImageView.sHeight
-            }
-
+            val imageWidth = _scaleImageView.imageWidth
+            val imageHeight = _scaleImageView.imageHeight
             if (imageWidth == 0 || imageHeight == 0 || viewWidth == 0 || viewHeight == 0) {
                 return
             }
 
-            val scaleValueHook = _scaleValueHook
-
-            if (scaleValueHook != null) {
-                scaleValueHook.initializeValue(imageWidth, imageHeight, viewWidth, viewHeight)
-                _fitCenterScale = scaleValueHook.getMinScale()
-                _fitCenterPoint = scaleValueHook.getCenter()
-                _scaleImageView.minScale = scaleValueHook.getMinScale()
-                _scaleImageView.maxScale = scaleValueHook.getMaxScale()
-                _scaleImageView.setDoubleTapZoomScale(scaleValueHook.getDoubleTapScale())
-                _scaleImageView.setScaleAndCenter(
-                    scaleValueHook.getMinScale(), scaleValueHook.getCenter()
-                )
-                return
-            }
-
-            val widthScale = viewWidth.toFloat() / imageWidth
-            val heightScale = viewHeight.toFloat() / imageHeight
-
-            // Fit_center
-            val minScale = min(widthScale, heightScale)
-            val maxScale = max(minScale * 4f, 2f)
-            val doubleTapScale = minScale * 2f
-            val fitCenterPoint = PointF(imageWidth / 2f, imageHeight / 2f)
-            _fitCenterScale = minScale
-            _fitCenterPoint = fitCenterPoint
-
-            _scaleImageView.minScale = minScale
-            _scaleImageView.maxScale = maxScale
-            _scaleImageView.setDoubleTapZoomScale(doubleTapScale)
-            _scaleImageView.setScaleAndCenter(minScale, fitCenterPoint)
-
-            if (imageHeight.toFloat() / imageWidth > _longImageRatio && imageWidth > _longImageMinWidth) {
-                val longScale = if (imageWidth <= imageHeight) {
-                    viewWidth.toFloat() / imageWidth
-                } else {
-                    viewHeight.toFloat() / imageHeight
-                }
-                _longScale = longScale
-                _longMaxScale = max(longScale * 4, 2f)
-                _longCenterPoint = PointF(imageWidth / 2f, 0f)
-                _scaleImageView.maxScale = _longMaxScale
-                _scaleImageView.setDoubleTapZoomScale(longScale * 2f)
-            } else {
-                _longScale = 0f
-                _longMaxScale = 0f
-                _longCenterPoint = null
-            }
+            configureScale(imageWidth, imageHeight, viewWidth, viewHeight)
+            _scaleImageView.setScaleAndCenter(_fitCenterScale, _fitCenterPoint)
         }
 
         override fun onImageLoaded() {
+            setCurrentTargetView(_scaleImageView)
             _draweeView.isVisible = false
             _loadingView?.isVisible = false
             _imageRequestListener?.onImageLoaded()
-            animateLongImageScale()
-            _currentTargetView = _scaleImageView
-        }
-
-        private fun animateLongImageScale() {
-            if (_longScale == 0f || _longMaxScale == 0f || _longCenterPoint == null) {
-                return
-            }
-
-            val animationBuilder = _scaleImageView.animateScaleAndCenter(
-                _longScale, _longCenterPoint
-            )
-            if (animationBuilder != null && _longImageAnimation) {
-                animationBuilder.withInterruptible(false).withDuration(_animationDuration.toLong())
-                    .withOnAnimationEventListener(object :
-                        SubsamplingScaleImageView.DefaultOnAnimationEventListener() {
-                        override fun onComplete() {
-                            _scaleImageView.minScale = _longScale
-                            _scaleImageView.maxScale = _longMaxScale
-                            _scaleImageView.setDoubleTapZoomScale(_longScale * 2f)
-                        }
-                    }).start()
+            if (_transition.isRunning) {
+                _isLongImageAnimationPending = true
             } else {
-                _scaleImageView.minScale = _longScale
-                _scaleImageView.maxScale = _longMaxScale
-                _scaleImageView.setDoubleTapZoomScale(_longScale * 2f)
-                _scaleImageView.setScaleAndCenter(_longScale, _longCenterPoint)
+                animateLongImageScale()
             }
         }
     }
 
+    private fun setCurrentTargetView(view: View?) {
+        val previousView = _currentTargetView
+        if (previousView === view) {
+            return
+        }
+        _currentTargetView = view
+        _transition.onTargetSwitched(previousView, view)
+    }
+
+    internal val currentTargetView: View?
+        get() = _currentTargetView
+
+    internal val baseScale: Float
+        get() = _fitCenterScale
+
+    internal val baseCenter: PointF?
+        get() = _fitCenterPoint?.let { PointF(it.x, it.y) }
+
     override fun onDetachedFromWindow() {
         _imageLoader.cancel()
+        _transition.cancel()
+        _pullDownGestureHelper.cancel()
         super.onDetachedFromWindow()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (_transition.isActive) {
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -400,6 +520,17 @@ class LargeDraweeView @JvmOverloads constructor(
             return true
         }
         return super.onTouchEvent(ev)
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (_transition.clipBoundsFor(child, _transitionClipBounds)) {
+            canvas.save()
+            canvas.clipRect(_transitionClipBounds)
+            val result = super.drawChild(canvas, child, drawingTime)
+            canvas.restore()
+            return result
+        }
+        return super.drawChild(canvas, child, drawingTime)
     }
 
     private inner class DraweeGestureListener : GestureDetector.SimpleOnGestureListener() {

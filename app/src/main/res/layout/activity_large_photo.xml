@@ -13,23 +13,14 @@
         android:background="@android:color/black"
         tools:alpha="1" />
 
-    <me.relex.largeimage.TransitionLayout
-        android:id="@+id/transition_layout"
+    <me.relex.largeimage.LargeDraweeView
+        android:id="@+id/image_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:enter_duration="300"
-        app:exit_duration="300">
-
-        <me.relex.largeimage.LargeDraweeView
-            android:id="@+id/image_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:enable_pull_down_gesture="true"
-            app:exit_duration="300"
-            app:loading_view_provider=".loading.ImageLoadingViewProvider"
-            app:long_image_animation="true"
-            app:show_loading="true" />
-
-    </me.relex.largeimage.TransitionLayout>
+        app:enable_pull_down_gesture="true"
+        app:exit_duration="300"
+        app:loading_view_provider=".loading.ImageLoadingViewProvider"
+        app:long_image_animation="true"
+        app:show_loading="true" />
 
 </FrameLayout>

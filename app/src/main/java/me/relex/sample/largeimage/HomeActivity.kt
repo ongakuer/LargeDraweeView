@@ -53,8 +53,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
             window.isNavigationBarContrastEnforced = false
         }
         ViewCompat.setOnApplyWindowInsetsListener(
-            binding.root,
-            OnApplyWindowInsetsListener { v, insets ->
+            binding.root, OnApplyWindowInsetsListener { v, insets ->
                 binding.root.updatePadding(
                     top = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars()).top
                 )
