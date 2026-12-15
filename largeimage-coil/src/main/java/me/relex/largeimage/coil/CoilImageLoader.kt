@@ -18,14 +18,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.relex.largeimage.core.CoreImageUtil
-import me.relex.largeimage.core.ImageFormatSniffer
-import me.relex.largeimage.core.ImageLoader
-import me.relex.largeimage.core.LargeImageFormat
-import me.relex.largeimage.core.LoaderCallback
+import me.relex.largeimage.core.loader.ImageFormatSniffer
+import me.relex.largeimage.core.loader.LargeImageLoader
+import me.relex.largeimage.core.loader.LargeImageFormat
+import me.relex.largeimage.core.loader.LoaderCallback
 import java.io.File
-import java.io.InputStream
+import java.io.IOException
 
-internal class CoilImageLoader : ImageLoader {
+class CoilImageLoader : LargeImageLoader {
 
     private val _scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var _job: Job? = null
@@ -55,15 +55,20 @@ internal class CoilImageLoader : ImageLoader {
                             Uri.fromFile(file) to ImageFormatSniffer.detect(file)
                         }
 
-                        "file" -> imageUri to ImageFormatSniffer.detect(File(checkNotNull(imageUri.path)))
-                        "content" -> imageUri to sniff {
-                            context.contentResolver.openInputStream(
-                                imageUri
-                            )
+                        "file" -> {
+                            if (CoreImageUtil.isLocalAssetUri(imageUri)) {
+                                imageUri to context.assets
+                                    .open(CoreImageUtil.getAssetNameFromUri(imageUri))
+                                    .use { ImageFormatSniffer.detect(it) }
+                            } else {
+                                imageUri to ImageFormatSniffer.detect(File(checkNotNull(imageUri.path)))
+                            }
                         }
 
-                        "asset" -> imageUri to sniff {
-                            context.assets.open(CoreImageUtil.getAssetNameFromUri(imageUri))
+                        "content" -> {
+                            val stream = context.contentResolver.openInputStream(imageUri)
+                                ?: throw IOException("Failed to open input stream : $imageUri")
+                            imageUri to stream.use { ImageFormatSniffer.detect(it) }
                         }
 
                         "res" -> imageUri to LargeImageFormat.UNKNOWN
@@ -110,8 +115,4 @@ internal class CoilImageLoader : ImageLoader {
         return diskCache.openSnapshot(uri.toString())
             ?: throw IllegalStateException("Disk cache snapshot not found : $uri")
     }
-
-    private inline fun sniff(crossinline open: () -> InputStream?): LargeImageFormat = checkNotNull(
-        open()
-    ).use { ImageFormatSniffer.detect(it) }
 }

@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.transition
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -9,15 +9,11 @@ import android.view.View
 import android.view.animation.Interpolator
 import androidx.core.view.isVisible
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
-
-interface TransitionInterpolatorProvider {
-    fun getEnterInterpolator(): Interpolator
-
-    fun getExitInterpolator(): Interpolator
-}
+import me.relex.largeimage.core.BaseLargeDraweeView
+import me.relex.largeimage.core.view.ScaleImageView
 
 internal class ImageTransition(
-    private val container: BaseLargeDraweeView,
+    private val container: BaseLargeDraweeView<*, *>,
     private val scaleImageView: ScaleImageView,
     private val previewView: View?
 ) {

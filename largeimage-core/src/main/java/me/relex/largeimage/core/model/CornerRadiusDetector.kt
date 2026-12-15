@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.model
 
 import android.view.View
 

@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.gesture
 
 import androidx.annotation.FloatRange
 

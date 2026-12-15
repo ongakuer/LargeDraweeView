@@ -18,6 +18,7 @@ dependencies {
     nmcpAggregation(project(":largeimage-core"))
     nmcpAggregation(project(":largeimage-fresco"))
     nmcpAggregation(project(":largeimage-coil"))
+    nmcpAggregation(project(":largeimage-compose"))
     nmcpAggregation(project(":subscaleview"))
 }
 

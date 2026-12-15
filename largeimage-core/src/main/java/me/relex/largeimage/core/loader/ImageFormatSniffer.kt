@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.loader
 
 import java.io.File
 import java.io.InputStream

@@ -13,8 +13,8 @@ import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import me.relex.largeimage.core.LargeImageInfo
-import me.relex.largeimage.core.PullDownListener
+import me.relex.largeimage.core.model.LargeImageInfo
+import me.relex.largeimage.core.gesture.PullDownListener
 import me.relex.sample.largeimage.R
 import me.relex.sample.largeimage.databinding.ActivityCoilLargePhotoBinding
 import me.relex.sample.largeimage.viewBinding

@@ -16,13 +16,25 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import me.relex.largeimage.core.gesture.PullDownGestureHelper
+import me.relex.largeimage.core.gesture.PullDownListener
+import me.relex.largeimage.core.loader.LargeImageLoader
+import me.relex.largeimage.core.loader.LargeImageFormat
+import me.relex.largeimage.core.loader.LoaderCallback
+import me.relex.largeimage.core.loading.DefaultLoadingViewProvider
+import me.relex.largeimage.core.loading.LoadingViewProvider
+import me.relex.largeimage.core.model.LargeImageInfo
+import me.relex.largeimage.core.transition.ImageTransition
+import me.relex.largeimage.core.transition.TransitionInterpolatorProvider
+import me.relex.largeimage.core.view.ScaleImageEventListenerAdapter
+import me.relex.largeimage.core.view.ScaleImageView
 import kotlin.math.max
 import kotlin.math.min
 
-abstract class BaseLargeDraweeView @JvmOverloads constructor(
+abstract class BaseLargeDraweeView<PreviewView : View, Loader : LargeImageLoader> @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
-    protected lateinit var previewView: View
+    protected lateinit var previewView: PreviewView
     private lateinit var _scaleImageView: ScaleImageView
     private val _transition: ImageTransition
     private val _transitionClipBounds = RectF()
@@ -31,7 +43,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
     private var _loadingViewProvider: LoadingViewProvider? = null
     private var _currentTargetView: View? = null
 
-    private var _imageLoader: ImageLoader? = null
+    protected val largeImageLoader: Loader = createLargeImageLoader()
     private var _imageRequestListener: ImageRequestListener? = null
     private var _scaleValueHook: ScaleValueHook? = null
     private var _scaleImageOnStateChangedListener: SubsamplingScaleImageView.OnStateChangedListener? = null
@@ -60,7 +72,6 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
         configAttribute(context, attrs, defStyleAttr)
         initViews(context)
         _transition = ImageTransition(this, _scaleImageView, previewView)
-        imageLoader()
         _pullDownGestureHelper.isExitTransitionRunning = { _transition.isRunning }
     }
 
@@ -136,7 +147,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
         }
     }
 
-    protected abstract fun createPreviewView(): View
+    protected abstract fun createPreviewView(): PreviewView
 
     protected abstract fun setLowResImage(localUri: Uri)
 
@@ -144,10 +155,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
 
     protected abstract fun playAnimatedImage(localUri: Uri, onReady: () -> Unit)
 
-    protected abstract fun createImageLoader(): ImageLoader
-
-    protected fun imageLoader(): ImageLoader = _imageLoader
-        ?: createImageLoader().also { _imageLoader = it }
+    protected abstract fun createLargeImageLoader(): Loader
 
     fun setInternalLoadingEnable(enable: Boolean) {
         _enableInternalLoading = enable
@@ -205,6 +213,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
             return
         }
         val aspectRatio = imageAspectRatioOf(info)
+        _pullDownGestureHelper.cancel()
         doOnLayout {
             // Hide the loading view before the enter transition starts,
             // reshow it after the transition ends if still loading.
@@ -224,6 +233,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
 
     fun startExitTransition(info: LargeImageInfo, onExitComplete: (() -> Unit)? = null) {
         hideLoadingView()
+        _pullDownGestureHelper.cancel()
         _transition.startExit(
             if (info.sharedTransitionRect.isEmpty) null else RectF(info.sharedTransitionRect),
             imageAspectRatioOf(info),
@@ -283,8 +293,8 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
     }
 
     fun load(info: LargeImageInfo) {
-        val lowImageUri = if (info.lowImageUri !== Uri.EMPTY) info.lowImageUri else null
-        load(info.imageUri, lowImageUri)
+        // Uri.EMPTY and Uri.parse("") are both treated as "no low-res image".
+        load(info.imageUri, info.lowImageUri.takeUnless { it.toString().isEmpty() })
     }
 
     fun load(imageUri: Uri, lowImageUri: Uri? = null) {
@@ -311,8 +321,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
     }
 
     private fun fetchImage(imageUri: Uri) {
-        val imageLoader = imageLoader()
-        imageLoader.cancel()
+        largeImageLoader.cancel()
 
         val loadingView = _loadingView
         val loadingViewProvider = _loadingViewProvider
@@ -324,13 +333,13 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
         _scaleImageView.isVisible = false
         _scaleImageView.setOnImageEventListener(null)
         _isLongImageAnimationPending = false
-        imageLoader.load(context, imageUri, InternalLoaderCallback())
+        largeImageLoader.load(context, imageUri, InternalLoaderCallback())
     }
 
     protected fun beginFetch() {
         val loadingView = _loadingView
         val loadingViewProvider = _loadingViewProvider
-        imageLoader().cancel()
+        largeImageLoader.cancel()
 
         if (_enableInternalLoading && loadingView != null && loadingViewProvider != null) {
             showLoadingView()
@@ -536,7 +545,7 @@ abstract class BaseLargeDraweeView @JvmOverloads constructor(
         get() = _fitCenterPoint?.let { PointF(it.x, it.y) }
 
     override fun onDetachedFromWindow() {
-        _imageLoader?.cancel()
+        largeImageLoader.cancel()
         _transition.cancel()
         _pullDownGestureHelper.cancel()
         super.onDetachedFromWindow()

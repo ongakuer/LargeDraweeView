@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.gesture
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -10,6 +10,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
+import me.relex.largeimage.core.BaseLargeDraweeView
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -118,9 +119,8 @@ internal class PullDownGestureHelper(
                     return true
                 }
                 val velocity = computeVelocity()
-                if (velocity >= FLING_CONFIRM_VELOCITY ||
-                    abs(ev.rawY - _downY) > targetView.height / 4f
-                ) {
+                val confirmed = velocity >= FLING_CONFIRM_VELOCITY || abs(ev.rawY - _downY) > targetView.height / 4f
+                if (confirmed) {
                     pullDownListener?.onPullDownConfirm()
                     if (isExitTransitionRunning?.invoke() == true) {
                         clearGesture()
@@ -181,7 +181,7 @@ internal class PullDownGestureHelper(
         var percent: Float
         var scale = 1f
         if (deltaY > 0) {
-            percent = 1 - abs(deltaY) / targetView.height
+            percent = (1 - abs(deltaY) / targetView.height).coerceIn(0f, 1f)
             scale = min(max(percent, MIN_SCALE_SIZE), 1.0f)
             pullDownListener?.onDragPercent(percent)
         }
@@ -201,9 +201,7 @@ internal class PullDownGestureHelper(
             addUpdateListener {
                 val fraction = it.animatedValue as Float
                 moveView(
-                    targetView,
-                    downX + (upX - downX) * fraction,
-                    downY + (upY - downY) * fraction
+                    targetView, downX + (upX - downX) * fraction, downY + (upY - downY) * fraction
                 )
             }
             addListener(object : AnimatorListenerAdapter() {

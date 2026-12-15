@@ -6,6 +6,7 @@ sdk-min = "24"
 sdk-target = "35"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
+androidx-compose-ui = "1.13.1"
 androidx-exifinterface = "1.4.2"
 android-flexbox = "3.0.0"
 google-android-material = "1.14.0"
@@ -19,6 +20,7 @@ nmcp = "1.6.2"
 [libraries]
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "androidx-compose-ui" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
 google-android-flexbox = { module = "com.google.android.flexbox:flexbox", version.ref = "android-flexbox" }
 google-android-material = { module = "com.google.android.material:material", version.ref = "google-android-material" }

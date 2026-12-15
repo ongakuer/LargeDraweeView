@@ -1,4 +1,4 @@
-package me.relex.largeimage.core
+package me.relex.largeimage.core.view
 
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import java.lang.Exception

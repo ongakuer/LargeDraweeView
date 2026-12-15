@@ -19,7 +19,7 @@ import coil3.load
 import com.facebook.common.util.UriUtil
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.drawee.view.SimpleDraweeView
-import me.relex.largeimage.core.LargeImageInfo
+import me.relex.largeimage.core.model.LargeImageInfo
 import me.relex.sample.largeimage.databinding.ActivityHomeBinding
 import me.relex.sample.largeimage.hero.CoilLargePhotoActivity
 import me.relex.sample.largeimage.hero.FrescoLargeGalleryActivity
@@ -42,12 +42,13 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         initWindows()
         initDrawer()
         initSamples()
-        initPhotoHeroAnimations()
-        initGalleryHeroAnimations()
+        initFrescoHeroAnimations()
+        initFrescoGalleryHeroAnimations()
         initCoilHeroAnimations()
 
         binding.largeDraweeView.load(
-            LargeImageInfo.Builder().imageUri(Uri.parse("asset:///photo/default.jpg")).build()
+            LargeImageInfo.Builder().imageUri(Uri.parse("file:///android_asset/photo/default.jpg"))
+                .build()
         )
     }
 
@@ -91,7 +92,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
 
         binding.longView.setOnClickListener {
             val info = LargeImageInfo.Builder().apply {
-                imageUri(Uri.parse("asset:///photo/long.png"))
+                imageUri(Uri.parse("file:///android_asset/photo/long.png"))
             }.build()
             binding.largeDraweeView.load(info)
             binding.drawerLayout.close()
@@ -119,7 +120,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
 
         binding.assetsView.setOnClickListener {
             val info = LargeImageInfo.Builder().apply {
-                imageUri(Uri.parse("asset:///photo/mobile.jpg"))
+                imageUri(Uri.parse("file:///android_asset/photo/mobile.jpg"))
             }.build()
             binding.largeDraweeView.load(info)
             binding.drawerLayout.close()
@@ -135,7 +136,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         }
     }
 
-    private fun initPhotoHeroAnimations() {
+    private fun initFrescoHeroAnimations() {
         val lowUrl = "https://picsum.photos/id/33/500/333"
         val heightUrl = "https://picsum.photos/id/33/5000/3333"
         binding.photoHeroView.setImageURI(lowUrl)
@@ -150,22 +151,22 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         }
     }
 
-    private fun initGalleryHeroAnimations() {
+    private fun initFrescoGalleryHeroAnimations() {
         val imageDataList = listOf(
             ImageData(
-                lowUrl = "https://picsum.photos/id/48/5000/3333",
+                lowUrl = "https://picsum.photos/id/48/500/333",
                 url = "https://picsum.photos/id/48/5000/3333",
                 width = 5000,
                 height = 3333
             ),
             ImageData(
-                lowUrl = "https://picsum.photos/id/146/5000/3333",
+                lowUrl = "https://picsum.photos/id/146/500/333",
                 url = "https://picsum.photos/id/146/5000/3333",
                 width = 5000,
                 height = 3333
             ),
             ImageData(
-                lowUrl = "https://picsum.photos/id/201/5000/3333",
+                lowUrl = "https://picsum.photos/id/201/500/333",
                 url = "https://picsum.photos/id/201/5000/3333",
                 width = 5000,
                 height = 3333

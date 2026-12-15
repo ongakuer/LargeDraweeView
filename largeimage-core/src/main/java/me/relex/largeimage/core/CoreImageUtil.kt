@@ -8,7 +8,7 @@ import java.io.File
 object CoreImageUtil {
 
     private const val NETWORK_CACHE_DIRECTORY_NAME = "large_image_cache"
-    private const val ANDROID_ASSET_PATH = "/android_asset"
+    private const val ANDROID_ASSET_PATH = "/android_asset/"
 
     fun isLocalResourceUri(uri: Uri): Boolean = "res".equals(uri.scheme, true)
 
@@ -16,7 +16,14 @@ object CoreImageUtil {
         "asset".equals(uri.scheme, true) ||
             ("file".equals(uri.scheme, true) && (uri.path ?: "").startsWith(ANDROID_ASSET_PATH))
 
-    fun getAssetNameFromUri(uri: Uri): String = uri.path.orEmpty().removePrefix("/")
+    fun getAssetNameFromUri(uri: Uri): String {
+        val path = uri.path.orEmpty()
+        return if (path.startsWith(ANDROID_ASSET_PATH)) {
+            path.removePrefix(ANDROID_ASSET_PATH).removePrefix("/")
+        } else {
+            path.removePrefix("/")
+        }
+    }
 
     fun getResourceIdFromUri(uri: Uri): Int = uri.path?.substring(1)?.toIntOrNull() ?: 0
 

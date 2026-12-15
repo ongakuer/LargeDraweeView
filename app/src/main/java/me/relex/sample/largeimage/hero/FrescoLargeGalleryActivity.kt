@@ -23,8 +23,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener
-import me.relex.largeimage.core.LargeImageInfo
-import me.relex.largeimage.core.PullDownListener
+import me.relex.largeimage.core.model.LargeImageInfo
+import me.relex.largeimage.core.gesture.PullDownListener
 import me.relex.largeimage.fresco.LargeDraweeView
 import me.relex.sample.largeimage.R
 import me.relex.sample.largeimage.databinding.ActivityFrescoLargeGalleryBinding

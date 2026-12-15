@@ -9,17 +9,17 @@ import com.facebook.common.memory.PooledByteBuffer
 import com.facebook.common.memory.PooledByteBufferInputStream
 import com.facebook.common.references.CloseableReference
 import com.facebook.datasource.BaseDataSubscriber
+import com.facebook.datasource.DataSubscriber
 import com.facebook.datasource.DataSource
 import com.facebook.datasource.SimpleDataSource
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.core.ImagePipelineFactory
 import com.facebook.imagepipeline.request.ImageRequest
 import me.relex.largeimage.core.CoreImageUtil
-import me.relex.largeimage.core.ImageFormatSniffer
-import me.relex.largeimage.core.LargeImageFormat
+import me.relex.largeimage.core.loader.ImageFormatSniffer
+import me.relex.largeimage.core.loader.LargeImageFormat
 import java.io.File
 import java.io.FileOutputStream
-import java.lang.Exception
 import java.util.concurrent.Executor
 
 internal object FrescoInternalUtil {
@@ -70,8 +70,8 @@ internal object FrescoInternalUtil {
         return dataSource
     }
 
-    fun fetchLocalResourceInfo(uri: Uri): DataSource<Pair<Uri, LargeImageFormat>> =
-        SimpleDataSource.create<Pair<Uri, LargeImageFormat>>().apply {
+    fun fetchLocalResourceInfo(uri: Uri): DataSource<Pair<Uri, LargeImageFormat>> = SimpleDataSource.create<Pair<Uri, LargeImageFormat>>()
+        .apply {
             setResult(Pair(uri, LargeImageFormat.UNKNOWN))
         }
 
@@ -112,10 +112,11 @@ internal object FrescoInternalUtil {
     fun fetchNetworkFileInfo(
         imageRequest: ImageRequest, tempDirectory: File, tempFileId: String, executor: Executor
     ): DataSource<Pair<File, LargeImageFormat>> {
-        val finalDataSource = SimpleDataSource.create<Pair<File, LargeImageFormat>>()
-        val source = ImagePipelineFactory.getInstance().getImagePipeline()
+        val encodedImageDataSource = ImagePipelineFactory.getInstance().getImagePipeline()
             .fetchEncodedImage(imageRequest, null)
-        source.subscribe(object : BaseDataSubscriber<CloseableReference<PooledByteBuffer>>() {
+        val finalDataSource = SimpleDataSource.create<Pair<File, LargeImageFormat>>()
+        encodedImageDataSource.subscribe(object :
+            BaseDataSubscriber<CloseableReference<PooledByteBuffer>>() {
             override fun onNewResultImpl(dataSource: DataSource<CloseableReference<PooledByteBuffer>>) {
                 if (!dataSource.isFinished) {
                     if (finalDataSource.isClosed) {
@@ -124,10 +125,10 @@ internal object FrescoInternalUtil {
                     return
                 }
 
-                val buffer = dataSource.getResult()?.get() ?: return
+                val reference = dataSource.getResult() ?: return
                 val tempFile = File(tempDirectory, tempFileId)
                 try {
-                    PooledByteBufferInputStream(buffer).use { inputStream ->
+                    PooledByteBufferInputStream(reference.get()).use { inputStream ->
                         FileOutputStream(tempFile).use { outputStream ->
                             inputStream.copyTo(outputStream)
                         }
@@ -139,6 +140,8 @@ internal object FrescoInternalUtil {
                 } catch (e: Exception) {
                     CoreImageUtil.deleteFile(tempFile)
                     finalDataSource.setFailure(e)
+                } finally {
+                    CloseableReference.closeSafely(reference)
                 }
             }
 
@@ -157,6 +160,15 @@ internal object FrescoInternalUtil {
                     finalDataSource.setProgress(dataSource.progress * 0.98f)
                 }
             }
+        }, executor)
+
+        finalDataSource.subscribe(object : DataSubscriber<Pair<File, LargeImageFormat>> {
+            override fun onNewResult(dataSource: DataSource<Pair<File, LargeImageFormat>>) {}
+            override fun onFailure(dataSource: DataSource<Pair<File, LargeImageFormat>>) {}
+            override fun onCancellation(dataSource: DataSource<Pair<File, LargeImageFormat>>) {
+                encodedImageDataSource.close()
+            }
+            override fun onProgressUpdate(dataSource: DataSource<Pair<File, LargeImageFormat>>) {}
         }, executor)
 
         return finalDataSource

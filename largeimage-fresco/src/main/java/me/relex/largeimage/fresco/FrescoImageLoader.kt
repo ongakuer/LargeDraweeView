@@ -6,19 +6,17 @@ import androidx.core.net.toFile
 import com.facebook.common.executors.UiThreadImmediateExecutorService
 import com.facebook.datasource.BaseDataSubscriber
 import com.facebook.datasource.DataSource
+import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.common.SourceUriType
 import com.facebook.imagepipeline.request.ImageRequest
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asExecutor
 import me.relex.largeimage.core.CoreImageUtil
-import me.relex.largeimage.core.ImageFormatSniffer
-import me.relex.largeimage.core.ImageLoader
-import me.relex.largeimage.core.LargeImageFormat
-import me.relex.largeimage.core.LoaderCallback
+import me.relex.largeimage.core.loader.LargeImageFormat
+import me.relex.largeimage.core.loader.LargeImageLoader
+import me.relex.largeimage.core.loader.LoaderCallback
 import java.io.File
-import java.lang.IllegalStateException
+import java.util.concurrent.Executor
 
-class FrescoImageLoader : ImageLoader {
+class FrescoImageLoader : LargeImageLoader {
 
     private var _currentDataSource: DataSource<*>? = null
     private var _tempFileDirectory: File? = null
@@ -27,14 +25,14 @@ class FrescoImageLoader : ImageLoader {
         _currentDataSource?.close()
     }
 
-    override fun load(context: Context, imageUri: Uri, loaderCallback: LoaderCallback) {
+    override fun load(context: Context, imageUri: Uri, callback: LoaderCallback) {
         val imageRequest = ImageRequest.fromUri(imageUri)
         if (imageRequest == null) {
-            loaderCallback.onLoaderFailure(IllegalStateException("Invalid image uri : $imageUri"))
-            loaderCallback.onLoaderFinish()
+            callback.onLoaderFailure(IllegalStateException("Invalid image uri : $imageUri"))
+            callback.onLoaderFinish()
             return
         }
-        loadImage(context, imageRequest, loaderCallback)
+        loadImage(context, imageRequest, callback)
     }
 
     fun loadImage(context: Context, imageRequest: ImageRequest, loaderCallback: LoaderCallback) {
@@ -111,7 +109,7 @@ class FrescoImageLoader : ImageLoader {
                     }
                 } else {
                     FrescoInternalUtil.fetchNetworkFileInfo(
-                        imageRequest, cacheDirectory, resourceId, ioExecutor
+                        imageRequest, cacheDirectory, resourceId, ioWriteExecutor
                     ).apply {
                         subscribe(
                             ImageFileSubscriber(loaderCallback),
@@ -137,12 +135,12 @@ class FrescoImageLoader : ImageLoader {
     private abstract class BaseImageInfoSubscriber<T>(
         val loaderCallback: LoaderCallback
     ) : BaseDataSubscriber<Pair<T, LargeImageFormat>>() {
-        var currentProgress: Int = 0
+        private var _currentProgress: Int = 0
 
         override fun onProgressUpdate(dataSource: DataSource<Pair<T, LargeImageFormat>>) {
             val progress = (dataSource.progress * 100).toInt()
-            if (currentProgress != progress) {
-                currentProgress = progress
+            if (_currentProgress != progress) {
+                _currentProgress = progress
                 loaderCallback.onLoaderProgress(progress)
             }
         }
@@ -174,6 +172,10 @@ class FrescoImageLoader : ImageLoader {
     }
 
     companion object {
-        private val ioExecutor by lazy { Dispatchers.IO.asExecutor() }
+        private val ioExecutor: Executor
+            get() = Fresco.getImagePipeline().config.executorSupplier.forLocalStorageRead()
+
+        private val ioWriteExecutor: Executor
+            get() = Fresco.getImagePipeline().config.executorSupplier.forLocalStorageWrite()
     }
 }

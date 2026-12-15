@@ -155,7 +155,6 @@
 
                 </LinearLayout>
 
-
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -164,13 +163,12 @@
                     android:text="Coil3 Hero Animations"
                     android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
-
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/coil_hero_view"
                     android:layout_width="200dp"
                     android:layout_height="100dp"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/bg_placeholder"
+                    android:background="@drawable/bg_placeholder"
                     app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Corner10dp" />
 
 

@@ -6,9 +6,9 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import com.facebook.drawee.generic.GenericDraweeHierarchy
 import com.facebook.drawee.view.SimpleDraweeView
-import me.relex.largeimage.core.PreviewBoundsProvider
+import me.relex.largeimage.core.transition.PreviewBoundsProvider
 
-internal class PreviewDraweeView : SimpleDraweeView, PreviewBoundsProvider {
+class PreviewDraweeView : SimpleDraweeView, PreviewBoundsProvider {
 
     constructor(context: Context) : super(context)
 

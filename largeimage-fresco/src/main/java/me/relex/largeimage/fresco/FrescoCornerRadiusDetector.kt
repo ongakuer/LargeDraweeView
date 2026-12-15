@@ -2,7 +2,7 @@ package me.relex.largeimage.fresco
 
 import android.view.View
 import com.facebook.drawee.view.GenericDraweeView
-import me.relex.largeimage.core.CornerRadiusDetector
+import me.relex.largeimage.core.model.CornerRadiusDetector
 
 internal class FrescoCornerRadiusDetector : CornerRadiusDetector {
 

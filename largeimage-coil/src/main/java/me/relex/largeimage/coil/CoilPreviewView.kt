@@ -5,9 +5,9 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import androidx.appcompat.widget.AppCompatImageView
-import me.relex.largeimage.core.PreviewBoundsProvider
+import me.relex.largeimage.core.transition.PreviewBoundsProvider
 
-internal class CoilPreviewView : AppCompatImageView, PreviewBoundsProvider {
+class CoilPreviewView : AppCompatImageView, PreviewBoundsProvider {
 
     constructor(context: Context) : super(context)
 
