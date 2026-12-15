@@ -1,6 +1,6 @@
 # LargeDraweeView
 
-![Maven Central Version](https://img.shields.io/maven-central/v/me.relex/large-drawee-view)
+[![Maven Central Version](https://img.shields.io/maven-central/v/me.relex/large-drawee-view)](https://central.sonatype.com/artifact/me.relex/large-drawee-view)
 
 ## Preview
 
@@ -39,7 +39,7 @@ Inspired by Fresco 3.4.0's new file cache invocation, I decided to rewrite this 
 ```groovy
 implementation('com.facebook.fresco:fresco:3.10.0')
 implementation('com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0')
-implementation('me.relex:large-drawee-view:1.2.1')
+implementation('me.relex:large-drawee-view:1.3.1')
 ```
 
 ### XML

@@ -88,7 +88,8 @@ internal class ImageTransition(
         }
         _containerWidthAtEnter = container.width
         _containerHeightAtEnter = container.height
-        _transitionViews = listOfNotNull(loadingView, draweeView, scaleImageView)
+        _transitionViews =
+            listOfNotNull(loadingView?.takeIf { it.isVisible }, draweeView, scaleImageView)
         _enterImageBounds.set(imageBoundsOf(container.currentTargetView ?: draweeView))
         _thumbnailBounds.set(thumbnailBounds)
         _thumbnailCornerRadius = thumbnailCornerRadius.coerceAtLeast(0f)
@@ -110,7 +111,7 @@ internal class ImageTransition(
             TransitionGeometry.lerp(_enterTransform.translateX, 0f, fraction),
             TransitionGeometry.lerp(_enterTransform.translateY, 0f, fraction)
         )
-        _transitionViews.forEach { it.imageTransform = transform }
+        applyTransform(transform)
         TransitionGeometry.lerp(
             _thumbnailBounds, containerBounds(_frameContainerBounds), fraction, _clipBounds
         )
@@ -212,7 +213,7 @@ internal class ImageTransition(
             _frameDisplayBounds.left - displayScale * _frameImageBounds.left,
             _frameDisplayBounds.top - displayScale * _frameImageBounds.top
         )
-        _transitionViews.forEach { it.imageTransform = transform }
+        applyTransform(transform)
         TransitionGeometry.lerp(
             containerBounds(_frameContainerBounds), _thumbnailBounds, fraction, _clipBounds
         )
@@ -250,12 +251,21 @@ internal class ImageTransition(
         return if (loadingView?.isVisible == true) views + loadingView else views
     }
 
+    private fun applyTransform(transform: ImageTransform) {
+        _transitionViews.forEach { view ->
+            view.imageTransform = ImageTransform(
+                transform.scale,
+                transform.translateX - (1f - transform.scale) * view.left,
+                transform.translateY - (1f - transform.scale) * view.top
+            )
+        }
+    }
+
     fun onTargetSwitched(previousView: View?, newView: View?) {
         if (_mode != Mode.EXIT || previousView == null || newView == null || _contentView != previousView) {
             return
         }
-        val transform = previousView.imageTransform
-        _transitionViews.forEach { it.imageTransform = transform }
+        applyTransform(previousView.imageTransform)
         previousView.resetImageTransform()
         _contentView = newView
         _transitionViews = listOfNotNull(newView, loadingView?.takeIf { it.isVisible })
