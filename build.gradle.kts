@@ -15,7 +15,10 @@ nmcpAggregation {
 }
 
 dependencies {
-    nmcpAggregation(project(":largeimage"))
+    nmcpAggregation(project(":largeimage-core"))
+    nmcpAggregation(project(":largeimage-fresco"))
+    nmcpAggregation(project(":largeimage-coil"))
+    nmcpAggregation(project(":subscaleview"))
 }
 
 tasks.register<Delete>("clean") {

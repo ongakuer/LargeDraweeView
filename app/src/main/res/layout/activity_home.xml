@@ -9,11 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:navigationIcon="@drawable/ic_menu_48"
-        app:title="LargeDraweeView">
-
-
-    </com.google.android.material.appbar.MaterialToolbar>
-
+        app:title="LargeDraweeView" />
 
     <androidx.drawerlayout.widget.DrawerLayout
         android:id="@+id/drawer_layout"
@@ -21,13 +17,12 @@
         android:layout_height="match_parent"
         android:layout_marginTop="?actionBarSize">
 
-        <me.relex.largeimage.LargeDraweeView
+        <me.relex.largeimage.coil.LargeDraweeView
             android:id="@+id/large_drawee_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             app:loading_view_provider=".loading.TextViewProvider"
             app:show_loading="true" />
-
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="wrap_content"
@@ -102,7 +97,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="10dp"
-                    android:text="Photo Hero Animations"
+                    android:text="Fresco Hero Animations"
                     android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
 
@@ -120,7 +115,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="10dp"
-                    android:text="Gallery Hero Animations"
+                    android:text="Fresco Gallery Hero Animations"
                     android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
 
                 <LinearLayout
@@ -161,6 +156,24 @@
                 </LinearLayout>
 
 
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="Coil3 Hero Animations"
+                    android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/coil_hero_view"
+                    android:layout_width="200dp"
+                    android:layout_height="100dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/bg_placeholder"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.App.Corner10dp" />
+
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/clean_cache_view"
                     style="@style/Widget.Material3.Button.TextButton"
@@ -168,7 +181,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="20dp"
-                    android:text="Clean Fresco Cache"
+                    android:text="Clean Image Cache"
                     android:textColor="?colorError" />
 
             </LinearLayout>

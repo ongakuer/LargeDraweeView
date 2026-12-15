@@ -22,14 +22,21 @@
         </activity>
 
         <activity
-            android:name=".hero.LargePhotoActivity"
+            android:name=".hero.FrescoLargePhotoActivity"
             android:configChanges="screenSize|orientation|keyboardHidden|navigation"
             android:exported="false"
             android:theme="@style/app_theme.transparent"
             android:windowSoftInputMode="adjustPan" />
 
         <activity
-            android:name=".hero.LargeGalleryActivity"
+            android:name=".hero.FrescoLargeGalleryActivity"
+            android:configChanges="screenSize|orientation|keyboardHidden|navigation"
+            android:exported="false"
+            android:theme="@style/app_theme.transparent"
+            android:windowSoftInputMode="adjustPan" />
+
+        <activity
+            android:name=".hero.CoilLargePhotoActivity"
             android:configChanges="screenSize|orientation|keyboardHidden|navigation"
             android:exported="false"
             android:theme="@style/app_theme.transparent"

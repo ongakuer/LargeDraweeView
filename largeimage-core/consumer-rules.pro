@@ -1,0 +1,2 @@
+-keep class * implements me.relex.largeimage.core.LoadingViewProvider
+-keep class * implements me.relex.largeimage.core.CornerRadiusDetector

@@ -14,13 +14,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.updatePadding
+import coil3.SingletonImageLoader
+import coil3.load
 import com.facebook.common.util.UriUtil
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.drawee.view.SimpleDraweeView
-import me.relex.largeimage.LargeImageInfo
+import me.relex.largeimage.core.LargeImageInfo
 import me.relex.sample.largeimage.databinding.ActivityHomeBinding
-import me.relex.sample.largeimage.hero.LargeGalleryActivity
-import me.relex.sample.largeimage.hero.LargePhotoActivity
+import me.relex.sample.largeimage.hero.CoilLargePhotoActivity
+import me.relex.sample.largeimage.hero.FrescoLargeGalleryActivity
+import me.relex.sample.largeimage.hero.FrescoLargePhotoActivity
 
 class HomeActivity : AppCompatActivity(R.layout.activity_home) {
 
@@ -41,6 +44,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
         initSamples()
         initPhotoHeroAnimations()
         initGalleryHeroAnimations()
+        initCoilHeroAnimations()
 
         binding.largeDraweeView.load(
             LargeImageInfo.Builder().imageUri(Uri.parse("asset:///photo/default.jpg")).build()
@@ -95,7 +99,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
 
         binding.animatedView.setOnClickListener {
             val info = LargeImageInfo.Builder().apply {
-                imageUri(Uri.parse("asset:///animated/wukong.gif"))
+                imageUri(Uri.parse("file:///android_asset/animated/wukong.gif"))
             }.build()
             binding.largeDraweeView.load(info)
             binding.drawerLayout.close()
@@ -123,6 +127,10 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
 
         binding.cleanCacheView.setOnClickListener {
             Fresco.getImagePipeline().clearCaches()
+            SingletonImageLoader.get(it.context).apply {
+                memoryCache?.clear()
+                diskCache?.clear()
+            }
             binding.drawerLayout.close()
         }
     }
@@ -138,7 +146,7 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
                 imageSize(5000, 3333)
                 sharedTransitionView(it)
             }.build()
-            LargePhotoActivity.startActivity(this@HomeActivity, info)
+            FrescoLargePhotoActivity.startActivity(this@HomeActivity, info)
         }
     }
 
@@ -170,12 +178,27 @@ class HomeActivity : AppCompatActivity(R.layout.activity_home) {
             view.setImageURI(imageDataList[index].lowUrl)
             view.setOnClickListener {
                 val infoList = createLargeImageInfoList(imageDataList, imageViews)
-                LargeGalleryActivity.startActivity(this@HomeActivity, infoList, index)
+                FrescoLargeGalleryActivity.startActivity(this@HomeActivity, infoList, index)
             }
         }
     }
 
     data class ImageData(val url: String, val lowUrl: String, val width: Int, val height: Int)
+
+    private fun initCoilHeroAnimations() {
+        val lowUrl = "https://picsum.photos/id/58/500/333"
+        val heightUrl = "https://picsum.photos/id/58/5000/3333"
+        binding.coilHeroView.load(lowUrl)
+        binding.coilHeroView.setOnClickListener {
+            val info = LargeImageInfo.Builder().apply {
+                lowImageUrl(lowUrl)
+                imageUrl(heightUrl)
+                imageSize(5000, 3333)
+                sharedTransitionView(it)
+            }.build()
+            CoilLargePhotoActivity.startActivity(this@HomeActivity, info)
+        }
+    }
 
     private fun createLargeImageInfoList(
         imageDataList: List<ImageData>, views: List<View>

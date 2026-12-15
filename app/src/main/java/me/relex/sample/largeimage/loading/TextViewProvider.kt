@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import me.relex.largeimage.LoadingViewProvider
+import me.relex.largeimage.core.LoadingViewProvider
 
 class TextViewProvider : LoadingViewProvider {
     private var _textView: TextView? = null

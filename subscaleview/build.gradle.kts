@@ -8,7 +8,11 @@ plugins {
 android {
     namespace = "com.davemorrissey.labs.subscaleview"
 
-    compileSdk = libs.versions.sdk.compile.get().toInt()
+    compileSdk {
+        version = release(libs.versions.sdk.compile.get().toInt()) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.sdk.min.get().toInt()

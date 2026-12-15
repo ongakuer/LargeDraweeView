@@ -6,7 +6,11 @@ plugins {
 android {
     namespace = "me.relex.sample.largeimage"
 
-    compileSdk = libs.versions.sdk.compile.get().toInt()
+    compileSdk {
+        version = release(libs.versions.sdk.compile.get().toInt()) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "me.relex.sample.largeimage"
@@ -49,8 +53,12 @@ dependencies {
 
     implementation(libs.fresco)
     implementation(libs.fresco.animated.gif)
+    implementation(libs.coil)
+    implementation(libs.coil.gif)
+    implementation(libs.coil.network.okhttp)
 
     implementation(libs.circleindicator)
-    implementation(project(":largeimage"))
+    implementation(project(":largeimage-fresco"))
+    implementation(project(":largeimage-coil"))
     implementation(project(":subscaleview"))
 }

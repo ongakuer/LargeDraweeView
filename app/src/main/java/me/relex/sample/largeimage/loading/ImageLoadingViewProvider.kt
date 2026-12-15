@@ -5,7 +5,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import me.relex.largeimage.LoadingViewProvider
+import me.relex.largeimage.core.LoadingViewProvider
 
 class ImageLoadingViewProvider : LoadingViewProvider {
 

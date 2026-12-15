@@ -6,7 +6,7 @@ pluginManagement {
     }
 }
 
-dependencyResolutionManagement {
+@Suppress("UnstableApiUsage") dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
@@ -17,5 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "LargeDraweeView"
 
 include(":app")
-include(":largeimage")
+include(":largeimage-core")
+include(":largeimage-fresco")
+include(":largeimage-coil")
 include(":subscaleview")
