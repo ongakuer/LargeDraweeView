@@ -1,6 +1,6 @@
 # LargeDraweeView
 
-[![Maven Central Version](https://img.shields.io/maven-central/v/me.relex/large-drawee-view)](https://central.sonatype.com/artifact/me.relex/large-drawee-view)
+[![Maven Central Version](https://img.shields.io/maven-central/v/me.relex/largeimage-core)](https://central.sonatype.com/artifact/me.relex/largeimage-core)
 
 ## Preview
 
@@ -10,17 +10,17 @@
 
 ## English | [中文](README.zh.md)
 
-Several years ago, I created the [PhotoDraweeView](https://github.com/ongakuer/PhotoDraweeView) project, but it was not suitable in the production environment, more like a demo for learning gesture zooming.
+Several years ago, I created the [PhotoDraweeView](https://github.com/ongakuer/PhotoDraweeView) project, but it was never used in production — more like a demo for learning gesture zooming.
 
-In most cases, Apps use Cloud Object Storage Service (OSS) to load web images. Usually, small images (processed by OSS) are displayed in App Feeds, The original image is loaded only after being clicked. This is a reasonable way to use network resources and mobile memory.
+In most cases, Apps use cloud object storage (OSS) to load web images. Small images processed by OSS are displayed in feeds, and the original image is only loaded after being clicked. This is a reasonable way to use network resources and mobile memory.
 
-[SubscaleView](https://github.com/davemorrissey/subsampling-scale-image-view) is excellent in terms of image zooming and BitmapRegionDecoder. We only need to integrate Fresco's image cache and user interaction experience.
+[SubscaleView](https://github.com/davemorrissey/subsampling-scale-image-view) is excellent at image zooming and BitmapRegionDecoder, so we only need to integrate the image library's caching with a smooth interaction experience.
 
-In fact, LargeDraweeView has been used in our app for many years, Its user interaction experience for viewing images is basically similar to that of WeChat and Weibo.
+In fact, LargeDraweeView has been used in our app for many years, and its image viewing experience is basically similar to WeChat and Weibo.
 
--   For Hero animations, LargeDraweeView has built-in enter/exit transitions driven by the image rect (see below).
+-   Hero animations are built into LargeDraweeView, interpolated by the image rect for enter/exit (see below).
 
--   Long image can be auto scaled to fit the view size and provide a smooth vertical scrolling experience
+-   Long images are auto-scaled when conditions are met, so the image can be scrolled through from top to bottom
 
 -   Supports custom LoadingViewProvider
 
@@ -28,24 +28,61 @@ In fact, LargeDraweeView has been used in our app for many years, Its user inter
 
 -   Additional pull-down gesture for exiting
 
-We initially use some "magic" to handle immersive status bar/navigation bar and back pressed listening. However, with the later introduction of `WindowInsetsControllerCompat` and `OnBackPressedDispatcher`, LargeDraweeView has gradually become more generalized.
+In the early days we used some "magic" to handle the immersive status bar/navigation bar and back press listening. Later, with the introduction of `WindowInsetsControllerCompat` and `OnBackPressedDispatcher`, the view gradually became generic.
 
-Inspired by Fresco 3.4.0's new file cache invocation, I decided to rewrite this project using Kotlin and open-source it.
+The project was later rewritten in Kotlin and open-sourced. Since 2.0.0 it is split into `largeimage-core` and image-library adapter layers, supporting both Fresco and Coil3, with an optional Compose extension.
+
+## Principles
+
+LargeDraweeView is simply a wrapper of 3 Views.
+
+Top layer: LoadingView
+
+Middle layer: a low-resolution preview view, for placeholder display and animated image support
+
+Bottom layer: SubscaleView, i.e. `subsampling-scale-image-view`
+
+When loading a web image, the LoadingView and the preview view are shown first. The adapter's LargeImageLoader queries the file cache and downloads the image; once done, the File is handed over to the SubscaleView for rendering, and the LoadingView and preview view are hidden.
+
+The Hero transition is driven by a single `ValueAnimator`.
 
 ## Usage
 
 ### Dependencies
 
+Since 2.0.0 the library is split into a core module plus image-library adapter modules. Pick the one that matches your app; the image library itself is declared by your app.
+
+**Fresco adapter:**
+
 ```groovy
 implementation('com.facebook.fresco:fresco:3.10.0')
-implementation('com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0')
-implementation('me.relex:large-drawee-view:1.3.1')
+implementation('com.facebook.fresco:animated-gif:3.10.0') // optional, GIF playback
+implementation('me.relex:subsampling-scale-image-view:3.10.1')
+implementation('me.relex:largeimage-core:2.0.0')
+implementation('me.relex:largeimage-fresco:2.0.0')
 ```
+
+**Coil adapter:**
+
+```groovy
+implementation('io.coil-kt.coil3:coil:3.7.0')
+implementation('io.coil-kt.coil3:coil-gif:3.7.0') // optional, GIF playback
+implementation('io.coil-kt.coil3:coil-network-okhttp:3.7.0')
+implementation('me.relex:subsampling-scale-image-view:3.10.1')
+implementation('me.relex:largeimage-core:2.0.0')
+implementation('me.relex:largeimage-coil:2.0.0')
+```
+
+**Dependency notes:**
+
+`subsampling-scale-image-view` can also be replaced with the upstream `com.davemorrissey.labs:subsampling-scale-image-view-androidx:3.10.0`
 
 ### XML
 
+Each adapter module provides its own `LargeDraweeView` — the class name is the same, only the package differs:
+
 ```xml
-<me.relex.largeimage.LargeDraweeView
+<me.relex.largeimage.fresco.LargeDraweeView
     android:id="@+id/image_view"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -56,20 +93,22 @@ implementation('me.relex:large-drawee-view:1.3.1')
     app:long_image_animation="true" />
 ```
 
+The Coil adapter corresponds to `me.relex.largeimage.coil.LargeDraweeView`; the attributes below are shared.
+
 | LargeDraweeView          | Description                                                              |
 | :----------------------- | :----------------------------------------------------------------------- |
 | show_loading             | Default True                                                             |
 | loading_view_provider    | Custom LoadingViewProvider class                                         |
 | enable_pull_down_gesture | Enable pull-down gesture, default False                                  |
 | enter_duration           | Hero enter animation duration, default 300                               |
-| exit_duration            | Exit duration including pull-down exit, double-tap reset and image reset |
-| long_image_ratio         | Ratio for long image, default 2.5                                        |
-| long_image_min_width     | Minimum width for long image, default 400                                |
+| exit_duration            | Exit duration including pull-down exit, double-tap reset and image reset, default 300 |
+| long_image_ratio         | Ratio for long images, default 2.5                                       |
+| long_image_min_width     | Minimum width for long images, default 400                               |
 | long_image_animation     | Initial animation display for long images, default False                 |
 
 ### Code
 
-LargeDraweeView loads image using `LargeImageInfo` data object. `LargeImageInfo.Builder` providing a better way to configure parameters.
+LargeDraweeView loads images using the `LargeImageInfo` data object. `LargeImageInfo.Builder` provides a cleaner way to configure it:
 
 ```kotlin
 val info = LargeImageInfo.Builder().apply {
@@ -80,17 +119,26 @@ val info = LargeImageInfo.Builder().apply {
 largeDraweeView.load(info)
 ```
 
-| LargeImageInfo       | Description                                                                                              |
-| :------------------- | :------------------------------------------------------------------------------------------------------- |
-| imageUri             | Uri of the large image                                                                                   |
-| lowImageUri          | Uri of the low-resolution image (optional)                                                               |
-| sharedTransitionRect | Thumbnail rect on screen, used with the hero transition (optional)                                       |
-| imageSize            | Original image dimensions for the cover-rect calculation, used with the hero transition (optional)       |
-| cornerRadius         | Thumbnail corner radius in px for the hero transition. Defaults to -1 (unset, auto-detected from `sharedTransitionView`); explicit values including 0 are never overwritten |
+| Builder method                        | Description                                                                     |
+| :------------------------------------ | :------------------------------------------------------------------------------ |
+| imageUrl(url) / imageUri(uri)         | Large image url                                                                 |
+| lowImageUrl(url) / lowImageUri(uri)   | Low-resolution image url (optional)                                             |
+| imageSize(width, height)              | Original image dimensions, for the hero animation (optional)                    |
+| sharedTransitionRect(rect)            | Thumbnail rect on screen, for the hero animation (optional)                     |
+| sharedTransitionView(view)            | Pass the thumbnail view; its screen position is captured and the corner radius auto-detected when unset (optional) |
+| cornerRadius(px)                      | Thumbnail corner radius in px, for the hero animation (optional)                |
+
+### Compose
+
+`me.relex:largeimage-compose` provides a `LargeImageInfo.Builder.sharedTransitionCoordinates(coordinates, radius)` extension that captures a composable's screen coordinates for the hero animation; the corner radius must be passed in px explicitly. See the source comments in `LargeImageInfoExt` for full usage.
+
+```groovy
+implementation('me.relex:largeimage-compose:2.0.0')
+```
 
 ### Hero animations
 
-Hero transitions are built into LargeDraweeView since 1.2.0, no extra container view is required:
+Start the hero enter/exit transitions in the viewer page:
 
 ```kotlin
 // Viewer activity
@@ -103,27 +151,11 @@ if (savedInstanceState == null) {
 binding.imageView.startExitTransition(info) { finish() }
 ```
 
-| API                                          | Description                                                                                                                                            |
-| :------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| startEnterTransition(info)                   | Enter animation from the thumbnail rect. Waits for the first layout, no-op when `sharedTransitionRect` is empty.                                        |
-| startExitTransition(info) { }                | Exit animation. Works from the zoomed or dragged state — the image flies straight back to the thumbnail, no `reset()` needed.                            |
-| cancelTransition() / isTransitionRunning     | Cancel / query a running transition.                                                                                                                   |
-| setTransitionInterpolatorProvider(provider)  | Custom enter/exit interpolators.                                                                                                                       |
+| API                                         | Description                                                                                                                                            |
+| :------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| startEnterTransition(info)                  | Zooms in from the thumbnail rect. Waits for the first layout if not laid out; no-op when `sharedTransitionRect` is empty.                               |
+| startExitTransition(info) { }               | Exit animation. Works from the zoomed or dragged state — the image flies straight back to the thumbnail, no `reset()` needed.                            |
+| cancelTransition() / isTransitionRunning    | Cancel / query a running transition.                                                                                                                   |
+| setTransitionInterpolatorProvider(provider) | Custom enter/exit interpolators.                                                                                                                       |
 
-The exit falls back to a fade-out when the view size changed after entering (rotation, foldable, split-screen) or the thumbnail rect is empty / off screen. A pull-down confirm hands the current drag transform over to the exit animation seamlessly. See [LargePhotoActivity](app/src/main/java/me/relex/sample/largeimage/hero/LargePhotoActivity.kt) and [LargeGalleryActivity](app/src/main/java/me/relex/sample/largeimage/hero/LargeGalleryActivity.kt) for full examples.
-
-## Principles
-
-LargeDraweeView is a ViewGroup that combines the features of 3 Views.
-
-Top layer: LoadingView
-
-Middle layer: Fresco PreviewDraweeView, for low-resolution preview and animated image support
-
-Bottom layer: SubscaleView
-
-When loading a web image, LoadingView and PreviewDraweeView are displayed first. At the same time, `FrescoImageLoader` is used to query Fresco’s file cache or handle downloading. And then, it provides a file for SubscaleView. Finally, LoadingView and PreviewDraweeView are hidden.
-
-The Hero transition is driven by a single `ValueAnimator`, interpolating scale, translation and the rounded clip rect of the views above, so no wrapper layout is needed.
-
-The transition and gesture code (`ImageTransition`, `TransitionGeometry`, `PullDownGestureHelper`) doesn't depend on Fresco. Only the loading layer does: `PreviewDraweeView`, `FrescoImageLoader` and the `ImageRequest`-based `load()`. To adapt it to Glide or Coil, fork the module and replace those parts.
+See [FrescoLargePhotoActivity](app/src/main/java/me/relex/sample/largeimage/hero/FrescoLargePhotoActivity.kt) and [FrescoLargeGalleryActivity](app/src/main/java/me/relex/sample/largeimage/hero/FrescoLargeGalleryActivity.kt) for full examples.
